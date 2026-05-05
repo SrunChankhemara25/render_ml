@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EduPredict — Student Result Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --navy:       #070e1a;
+      --card:       #0c1829;
+      --card2:      #0f1f35;
+      --border:     #1a3352;
+      --teal:       #00c8d7;
+      --teal-dim:   #007b87;
+      --teal-glow:  rgba(0,200,215,0.18);
+      --white:      #f0f6ff;
+      --muted:      #4a6580;
+      --pass:       #00e59b;
+      --pass-bg:    rgba(0,229,155,0.08);
+      --fail:       #ff4d6d;
+      --fail-bg:    rgba(255,77,109,0.08);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,200,215,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,215,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Ambient glow ── */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 500px;
+      background: radial-gradient(ellipse, rgba(0,200,215,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ── */
+    .page {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left-panel {
+      padding: 60px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .left-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -120px;
+      left: -120px;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,200,215,0.06), transparent 70%);
+      pointer-events: none;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 64px;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--teal);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      color: var(--white);
+    }
+
+    .logo-text span { color: var(--teal); }
+
+    .hero-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 3px;
+      color: var(--teal);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 48px;
+      line-height: 1.1;
+      letter-spacing: -1.5px;
+      margin-bottom: 20px;
+    }
+
+    .hero-title .accent { color: var(--teal); }
+
+    .hero-desc {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 380px;
+      margin-bottom: 48px;
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: flex;
+      gap: 0;
+      margin-bottom: 48px;
+    }
+
+    .stat {
+      flex: 1;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat:not(:last-child) {
+      border-right: 1px solid var(--border);
+      padding-right: 24px;
+      margin-right: 24px;
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--teal);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    /* Feature pills */
+    .features {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feature {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: #6b8aaa;
+    }
+
+    .feature-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--teal);
+      flex-shrink: 0;
+    }
+
+    /* Bottom tag */
+    .panel-footer {
+      margin-top: auto;
+      padding-top: 40px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel {
+      padding: 60px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    .form-header {
+      margin-bottom: 36px;
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+    }
+
+    .step-text {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .form-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+
+    .form-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Input group */
+    .input-group {
+      margin-bottom: 22px;
+    }
+
+    .input-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .input-label span:first-child {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .input-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 14px 16px 14px 46px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus {
+      border-color: var(--teal);
+      background: var(--card2);
+      box-shadow: 0 0 0 3px var(--teal-glow);
+    }
+
+    input[type="number"]::placeholder { color: var(--muted); }
+
+    /* Range slider bar */
+    .range-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .range-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal-dim), var(--teal));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 0 26px;
+    }
+
+    /* Submit button */
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--teal);
+      color: var(--navy);
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.25s, background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .submit-btn:hover {
+      background: #00e5f5;
+      box-shadow: 0 8px 32px rgba(0,200,215,0.35);
+      transform: translateY(-2px);
+    }
+
+    .submit-btn:hover::before { opacity: 1; }
+    .submit-btn:active { transform: translateY(0); }
+
+    /* ── RESULT CARD ── */
+    .result-card {
+      margin-top: 28px;
+      border-radius: 14px;
+      padding: 28px;
+      animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-pass { background: var(--pass-bg); border: 1px solid rgba(0,229,155,0.25); }
+    .result-fail { background: var(--fail-bg); border: 1px solid rgba(255,77,109,0.25); }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .result-label-sm {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .result-pass .result-value { color: var(--pass); }
+    .result-fail .result-value { color: var(--fail); }
+
+    .result-emoji {
+      font-size: 52px;
+      line-height: 1;
+    }
+
+    /* Confidence bar */
+    .confidence-section { margin-top: 6px; }
+
+    .conf-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .conf-label { font-size: 12px; color: var(--muted); }
+
+    .conf-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .result-pass .conf-value { color: var(--pass); }
+    .result-fail .conf-value { color: var(--fail); }
+
+    .conf-bar-bg {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1s cubic-bezier(0.16,1,0.3,1);
+      animation: growBar 1s cubic-bezier(0.16,1,0.3,1) both;
+      animation-delay: 0.3s;
+    }
+
+    @keyframes growBar {
+      from { width: 0 !important; }
+    }
+
+    .result-pass .conf-bar-fill { background: linear-gradient(90deg, #007b4d, var(--pass)); }
+    .result-fail .conf-bar-fill { background: linear-gradient(90deg, #8b1a2e, var(--fail)); }
+
+    /* Input summary */
+    .input-summary {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .summary-item {
+      flex: 1;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .summary-item .s-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .summary-item .s-key {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .page { grid-template-columns: 1fr; }
+      .left-panel { display: none; }
+      .right-panel { padding: 40px 28px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ════════ LEFT PANEL ════════ -->
+  <div class="left-panel">
+    <div>
+      <div class="logo-row">
+        <div class="logo-icon">🎓</div>
+        <div class="logo-text">Edu<span>Predict</span></div>
+      </div>
+
+      <p class="hero-label">AI-Powered Prediction</p>
+      <h1 class="hero-title">
+        Will the<br/>
+        Student <span class="accent">Pass</span><br/>
+        or Fail?
+      </h1>
+      <p class="hero-desc">
+        Enter three key academic indicators and our trained
+        machine learning model will instantly predict whether
+        the student is likely to pass or fail their exam.
+      </p>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-value">97%</div>
+          <div class="stat-label">Accuracy</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">3</div>
+          <div class="stat-label">Input Factors</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">ML</div>
+          <div class="stat-label">Powered</div>
+        </div>
+      </div>
+
+      <div class="features">
+        <div class="feature"><div class="feature-dot"></div>Random Forest Classifier model</div>
+        <div class="feature"><div class="feature-dot"></div>Real-time prediction in under 1 second</div>
+        <div class="feature"><div class="feature-dot"></div>Confidence score included</div>
+        <div class="feature"><div class="feature-dot"></div>Deployed live on Render cloud</div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      GROUP 4 — DEPLOYMENT TEAM &nbsp;·&nbsp; MACHINE LEARNING COURSE
+    </div>
+  </div>
+
+  <!-- ════════ RIGHT PANEL ════════ -->
+  <div class="right-panel">
+
+    <div class="form-header">
+      <div class="step-indicator">
+        <div class="step-dot">1</div>
+        <span class="step-text">Enter Student Data</span>
+      </div>
+      <h2 class="form-title">Run Prediction</h2>
+      <p class="form-subtitle">Fill in all three fields to get an instant result.</p>
+    </div>
+
+    <form action="/predict" method="POST" id="predForm">
+
+      <div class="input-group">
+        <div class="input-label">
+          <span>Study Hours / Day</span>
+          <span class="input-hint">0 – 24 hrs</span>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-icon">📖</span>
+          <input
+            type="number"
+            name="study_hours"
+            id="study_hours"
+            placeholder="e.g.  6"
+            min="0" max="24" step="0.5"
+            value="{{ study_hours if study_hours else '' }}"
+            required
+          />
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" id="bar_study" style="width:0%"
+     data-val="{{ study_hours if study_hours else 0 }}"
+     data-max="24"></div>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          <span>Attendance</span>
+          <span class="input-hint">0 – 100 %</span>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-icon">🏫</span>
+          <input
+            type="number"
+            name="attendance"
+            id="attendance"
+            placeholder="e.g.  85"
+            min="0" max="100"
+            value="{{ attendance if attendance else '' }}"
+            required
+          />
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" id="bar_att" style="width:0%"
+     data-val="{{ attendance if attendance else 0 }}"
+     data-max="100"></div>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          <span>Previous Exam Score</span>
+          <span class="input-hint">0 – 100</span>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-icon">📝</span>
+          <input
+            type="number"
+            name="previous_score"
+            id="previous_score"
+            placeholder="e.g.  72"
+            min="0" max="100"
+            value="{{ previous_score if previous_score else '' }}"
+            required
+          />
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" id="bar_score" style="width:0%"
+     data-val="{{ previous_score if previous_score else 0 }}"
+     data-max="100"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <button type="submit" class="submit-btn">
+        <span>⚡</span> Predict Now
+      </button>
+
+    </form>
+
+    <!-- ── RESULT ── -->
+    {% if prediction %}
+    <div class="result-card {{ 'result-pass' if prediction == 'PASS' else 'result-fail' }}">
+
+      <div class="result-top">
+        <div>
+          <p class="result-label-sm">Prediction Result</p>
+          <p class="result-value">{{ prediction }}</p>
+        </div>
+        <div class="result-emoji">
+          {{ '🎉' if prediction == 'PASS' else '📚' }}
+        </div>
+      </div>
+
+      <div class="confidence-section">
+        <div class="conf-row">
+          <span class="conf-label">Model Confidence</span>
+          <span class="conf-value">{{ confidence }}%</span>
+        </div>
+        <div class="conf-bar-bg">
+          <div class="conf-bar-fill" style="width:0%"
+     data-val="{{ confidence }}"></div>
+        </div>
+      </div>
+
+      <div class="input-summary">
+        <div class="summary-item">
+          <div class="s-val">{{ study_hours }}h</div>
+          <div class="s-key">Study / Day</div>
+        </div>
+        <div class="summary-item">
+          <div class="s-val">{{ attendance }}%</div>
+          <div class="s-key">Attendance</div>
+        </div>
+        <div class="summary-item">
+          <div class="s-val">{{ previous_score }}</div>
+          <div class="s-key">Prev Score</div>
+        </div>
+      </div>
+
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script>
+  // Set bar widths from data attributes (avoids Jinja2 inside CSS)
+  document.querySelectorAll('[data-val]').forEach(el => {
+    const val = parseFloat(el.dataset.val) || 0;
+    const max = parseFloat(el.dataset.max) || 100;
+    el.style.width = Math.min((val / max) * 100, 100) + '%';
+  });
+
+  // Live range bars while typing
+  function updateBar(inputId, barId, max) {
+    const input = document.getElementById(inputId);
+    const bar   = document.getElementById(barId);
+    if (!input || !bar) return;
+    input.addEventListener('input', () => {
+      const pct = Math.min(Math.max((parseFloat(input.value) || 0) / max * 100, 0), 100);
+      bar.style.width = pct + '%';
+    });
+  }
+
+  updateBar('study_hours',    'bar_study', 24);
+  updateBar('attendance',     'bar_att',   100);
+  updateBar('previous_score', 'bar_score', 100);
+
+  // Scroll to result if present
+  const result = document.querySelector('.result-card');
+  if (result) {
+    setTimeout(() => result.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);
+  }
+</script>
+</body>
+</html>
